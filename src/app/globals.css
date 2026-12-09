@@ -42,7 +42,10 @@ a { color: inherit; }
   background: transparent; color: var(--muted); font-size: 12px; font-weight: 500; cursor: pointer;
 }
 .lang-switch button[aria-pressed="true"] { background: var(--fg); color: #fff; }
-.brand-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.brand-row { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
+.brand-tools { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; flex: none; }
+.di-credit { color: var(--muted); font-size: 13px; line-height: 28px; text-decoration: none; white-space: nowrap; }
+.di-credit:hover { color: var(--fg); }
 .brand h1 { margin: 0; font-size: 28px; font-weight: 600; letter-spacing: -0.03em; white-space: nowrap; }
 .brand p {
   margin: 6px 0 0; color: var(--muted); font-size: 14px; white-space: nowrap;
@@ -212,14 +215,6 @@ a { color: inherit; }
 .di-skel { height: 10px; margin: 16px 24px; border-radius: 8px; background: var(--subtle); animation: di-pulse 1.6s ease-in-out infinite; }
 @keyframes di-pulse { 50% { opacity: 0.45; } }
 .di-foot { margin: 0; padding: 14px 24px 18px; color: var(--faint); font-size: 12px; line-height: 1.7; }
-.di-friend {
-  display: inline-flex; align-items: center; gap: 6px; color: var(--fg); font-weight: 500; text-decoration: none;
-}
-.di-friend:hover { text-decoration: underline; }
-.di-friend-tag {
-  display: inline-flex; align-items: center; height: 16px; padding: 0 6px;
-  border-radius: 999px; background: var(--subtle); color: var(--muted); font-size: 10px; font-weight: 500; text-decoration: none;
-}
 .di-dot { display: inline-block; width: 6px; height: 6px; margin-right: 5px; border-radius: 50%; background: var(--control); }
 .di-dot.ok { background: #15803d; }
 .di-dot.err { background: #dc2626; }

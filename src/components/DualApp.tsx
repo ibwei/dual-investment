@@ -280,9 +280,12 @@ export function DualApp() {
         <div className="brand">
           <div className="brand-row">
             <h1>{t.title}</h1>
-            <div className="lang-switch" role="group" aria-label={t.language}>
-              <button type="button" aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>中文</button>
-              <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+            <div className="brand-tools">
+              <a className="di-credit" href="https://zuoye.si/" target="_blank" rel="noopener noreferrer">{t.extended}</a>
+              <div className="lang-switch" role="group" aria-label={t.language}>
+                <button type="button" aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>中文</button>
+                <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+              </div>
             </div>
           </div>
           <p>{t.tagline}</p>
@@ -640,11 +643,6 @@ function Foot({ data }: { data: CompareResponse }) {
       {t.settleNote}
       <br />
       {t.disclaimer}
-      <br />
-      <a className="di-friend" href="https://zuoye.si/" target="_blank" rel="noopener noreferrer">
-        {t.extended}
-        <span className="di-friend-tag">{t.friend}</span>
-      </a>
     </p>
   );
 }
