@@ -8,8 +8,8 @@ export default defineConfig({
     // Node crypto (OKX/Binance HMAC) and fetch timeouts.
     compatibilityFlags: ["nodejs_compat"],
     // Becomes a Worker custom domain on deploy, but only if this account
-    // owns the berrybabs.online zone.
-    domains: ["tools.berrybabs.online"],
+    // owns the berrylabs.online zone.
+    domains: ["tools.berrylabs.online"],
     assets: {
       htmlHandling: "none",
       notFoundHandling: "none",

@@ -31,15 +31,15 @@ npm run build:vinext   # 本地打 Workers 包
 npm run deploy:vinext  # 部署。需要已登录的 Cloudflare 账号
 ```
 
-部署前在本机登录，并且这个账号必须拥有 `berrybabs.online` 这个 zone：
+部署前在本机登录，并且这个账号必须拥有 `berrylabs.online` 这个 zone：
 
 ```bash
 npx cf auth login
 ```
 
-`cloudflare.config.ts` 里已经写了自定义域名 `tools.berrybabs.online`（`custom_domain: true`）。`cf` 部署成功时会在该 zone 上创建 DNS 和证书。如果 zone 不在这个账号里，部署会在绑域名这一步失败，Worker 本身也不会算绑定完成。也可以部署成功后再到 Workers → tools → Settings → Domains & Routes → Custom Domain 里手动加 `tools.berrybabs.online`。
+`cloudflare.config.ts` 里已经写了自定义域名 `tools.berrylabs.online`（`custom_domain: true`）。`cf` 部署成功时会在该 zone 上创建 DNS 和证书。如果 zone 不在这个账号里，部署会在绑域名这一步失败，Worker 本身也不会算绑定完成。也可以部署成功后再到 Workers → tools → Settings → Domains & Routes → Custom Domain 里手动加 `tools.berrylabs.online`。
 
-没有 `CLOUDFLARE_API_TOKEN`，也没有已登录的 `cf` / Wrangler 会话时，没法从这里部署，也看不到 `berrybabs.online` 的 zone。
+没有 `CLOUDFLARE_API_TOKEN`，也没有已登录的 `cf` / Wrangler 会话时，没法从这里部署，也看不到 `berrylabs.online` 的 zone。
 
 ## 环境变量
 
