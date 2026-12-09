@@ -55,15 +55,13 @@
 - `GET https://api.binance.com/sapi/v1/dci/product/list?optionType=PUT|CALL&exercisedCoin&investCoin`  
   头 `X-MBX-APIKEY`，query 加 `timestamp` 和 HMAC SHA256 `signature`。这台机器上该主机返回 451，签名也过不去。
 
-## Binance 403 / 451
+## Binance 在 Cloudflare 上
 
-`www.binance.com` 的 bapi 走 CloudFront。开发机可以 200，线上 Worker 的出口会被 CloudFront WAF 回 403。请求头已经是网页同款，再加头也过不了。页脚只写短原因，不贴 HTML。
+`www.binance.com` 的 bapi 走 CloudFront。普通机器可以 200，Cloudflare Worker 的出口经常被 WAF 回 403。`www.binance.info` 是同一条接口的备用域名，Worker 上也可能 403。`api.binance.com` 以及 api1、api2、api3 的签名接口会按出口 IP 回 HTTP 451，有密钥也不一定通。页脚只写短原因，不贴 HTML。
 
-同一条接口在币安备用域名 `www.binance.info` 上也能 200，而且它前面是 Cloudflare，不是 CloudFront。线上先请求 `www.binance.info`，失败再试 `www.binance.com`。
+设置 `BINANCE_PROXY_URL` 后，Worker 改为请求 `${BINANCE_PROXY_URL}/bapi/...`。转发进程要用自己的 IP 去访问 `www.binance.com`，不能再从 Cloudflare 出口发出。`server/binance-forward.mjs` 就是这个最小进程：只听本机，路径必须以 `/bapi/` 开头；设置了 `BINANCE_PROXY_TOKEN` 时，调用方要带 `x-proxy-token`。没有这个环境变量时，仍按 `www.binance.info`、`www.binance.com` 的顺序直接请求。
 
-签名接口已经能读到 Worker 上的 `BINANCE_API_KEY` / `BINANCE_API_SECRET`。`api.binance.com`（以及 api1、api2、api3）对这个出口返回 HTTP 451，文案是 restricted location。密钥权限没问题，是币安按来源 IP 拒绝。所以签名接口打不开时，页面靠 `www.binance.info` 的公开接口。
-
-这两项如果加在 Worker 的明文 Variables 里，`cf deploy` 会因为本地配置没有它们而在 CI 里中止，并且构建日志会把值打出来。不要用明文 Variables。需要密钥时用 Secrets。当前部署为了能继续上传，会在 `cf deploy` 上补 `--force`，明文 Variables 会被这次上传拿掉。公开接口不依赖它们。
+交易所密钥如果要放在 Worker 上，用 Secrets。不要用明文 Variables：值和仓库配置不一致时，无人值守的部署会中止，构建日志还可能把值打出来。
 
 ## Bybit
 
