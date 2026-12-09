@@ -5,7 +5,7 @@ import type { Dir, Product, VenueFetch } from '../types';
 
 const LIST = 'https://www.binance.com/bapi/earn/v5/friendly/pos/dc/project/list';
 const OVERVIEW = 'https://www.binance.com/bapi/earn/v1/friendly/pos/dc/underlying/overview?isMatchUserAsset=false&uiMode=PRO_MODE';
-const SAPI = 'https://api.binance.com/sapi/v1/dci/product/list';
+const SAPI_HOSTS = ['https://api.binance.com', 'https://api1.binance.com', 'https://api2.binance.com', 'https://api3.binance.com'];
 
 // 币安网页自己带的头。缺了这些，Cloudflare 出口 IP 经常被 WAF 回一段 403 HTML，不是缺 API 密钥。
 const HEADERS = {
@@ -97,9 +97,17 @@ async function fetchSigned(base: string, quote: string, dir: Dir): Promise<Produ
     });
     const sig = crypto.createHmac('sha256', secret).update(params.toString()).digest('hex');
     params.set('signature', sig);
-    const body = await getJson<{ total?: number; list?: BnItem[]; code?: number; msg?: string }>(`${SAPI}?${params.toString()}`, {
-      'X-MBX-APIKEY': key,
-    });
+    let body: { total?: number; list?: BnItem[]; code?: number; msg?: string } | null = null;
+    let last = '签名接口没有响应';
+    for (const host of SAPI_HOSTS) {
+      try {
+        body = await getJson(`${host}/sapi/v1/dci/product/list?${params.toString()}`, { 'X-MBX-APIKEY': key });
+        break;
+      } catch (e) {
+        last = clipErr(e);
+      }
+    }
+    if (!body) throw new Error(last);
     if (body.code && body.msg) throw new Error(body.msg);
     const list = body.list || [];
     all.push(...mapWeb(list.map((p) => ({ ...p, settleTime: (p as { settleDate?: number }).settleDate ?? p.settleTime, minDepositAmount: p.minDepositAmount ?? (p as { minAmount?: string }).minAmount, maxDepositAmount: p.maxDepositAmount ?? (p as { maxAmount?: string }).maxAmount })), now));
@@ -133,7 +141,7 @@ export async function fetchBinanceProducts(base: string, quote: string, dir: Dir
           keysLoaded: false,
           count: 0,
           error: clipErr(publicErr),
-          modeReason: '公开接口被拒绝。这不是缺密钥：网页接口不需要 Key，403 是币安风控。配了只读密钥才会再试签名接口。',
+          modeReason: '币安网页接口从 Cloudflare 出口被风控 403。请在 Worker「tools」的密钥里添加 BINANCE_API_KEY 和 BINANCE_API_SECRET（只读），不要把密钥发到对话里。',
         },
       };
     }

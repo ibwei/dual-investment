@@ -92,6 +92,15 @@ function present(row: Row, venues: Venue[]) {
   return venues.filter((v) => row[v]);
 }
 
+function preferredDate(list: { date: string; days: number }[], current: string | null) {
+  if (current && list.some((d) => d.date === current)) return current;
+  if (!list.length) return null;
+  // 跳过只有 Bybit 的 1 小时档，默认贴近 24 小时。
+  const eligible = list.filter((d) => d.days >= 0.6);
+  const pool = eligible.length ? eligible : list;
+  return pool.reduce((best, d) => (Math.abs(d.days - 1) < Math.abs(best.days - 1) ? d : best)).date;
+}
+
 function ranked(row: Row, venues: Venue[]) {
   return present(row, venues)
     .map((v) => ({ v, side: row[v] as Side }))
@@ -258,7 +267,7 @@ export function DualApp() {
     return [...map.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([d, days]) => ({ date: d, days }));
   }, [filtered, venues]);
 
-  const activeDate = dateList.some((d) => d.date === date) ? date : dateList[0]?.date ?? null;
+  const activeDate = preferredDate(dateList, date);
 
   const dayRows = useMemo(() => {
     const rows = filtered.filter((r) => r.date === activeDate && present(r, venues).length);
@@ -447,21 +456,28 @@ export function DualApp() {
                           <b>{price(r.strike)}</b>
                           <span>{spct(r.dev)}</span>
                         </button>
-                        <div className="di-hbars">
-                          {order.map((x, idx) => {
-                            const w = Math.max(2, (x.side.apr / maxApr) * 100);
-                            const isTop = top?.key === r.key && top.v === x.v;
-                            return (
-                              <div
-                                key={x.v}
-                                className={`di-hbar ${x.v}${idx > 0 ? ' is-dim' : ''}`}
-                              >
-                                <span className="di-hname"><Mark v={x.v} /></span>
-                                <span className="di-hapr num">{pct(x.side.apr)}{isTop && <em className={`di-top ${x.v}`}>最高</em>}</span>
-                                <span className="di-htrack"><span className="di-hfill" style={{ width: `${w}%` }} /></span>
-                              </div>
-                            );
-                          })}
+                        <div className="di-hpack">
+                          <div className="di-hlabels">
+                            {order.map((x, idx) => {
+                              const isTop = top?.key === r.key && top.v === x.v;
+                              return (
+                                <div key={x.v} className={`di-hlabel ${x.v}${idx > 0 ? ' is-dim' : ''}`}>
+                                  <span className="di-hname"><Mark v={x.v} /></span>
+                                  <span className="di-hapr num">{pct(x.side.apr)}{isTop && <em className={`di-top ${x.v}`}>最高</em>}</span>
+                                </div>
+                              );
+                            })}
+                          </div>
+                          <div className="di-htracks">
+                            {order.map((x, idx) => {
+                              const w = Math.max(2, (x.side.apr / maxApr) * 100);
+                              return (
+                                <span key={x.v} className={`di-htrack ${x.v}${idx > 0 ? ' is-dim' : ''}`}>
+                                  <span className="di-hfill" style={{ width: `${w}%` }} />
+                                </span>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
                     </li>

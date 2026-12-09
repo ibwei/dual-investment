@@ -49,7 +49,7 @@ Workers Builds（Git 集成，不是 GitHub Actions）请填：
 | 变量 | 作用 |
 | --- | --- |
 | `OKX_API_KEY` / `OKX_API_SECRET` / `OKX_API_PASSPHRASE` | 公开接口失败时，改用签名的 `GET /api/v5/finance/sfp/dcd/products`。密钥只需 Read。 |
-| `BINANCE_API_KEY` / `BINANCE_API_SECRET` | 公开接口失败时，改用签名的 `GET /sapi/v1/dci/product/list`。部分机房 IP 访问 `api.binance.com` 会被地区限制，配了密钥也不一定能通。 |
+| `BINANCE_API_KEY` / `BINANCE_API_SECRET` | 币安网页接口从 Cloudflare 出口会被 403。把这两个只读密钥加到 Worker「tools」的 Settings → Variables and Secrets，不要发到对话或写进仓库。部署后公开接口失败会自动改走签名接口。 |
 
 密钥只留在服务端。页面不会向浏览器要密钥，也不会发起申购。
 

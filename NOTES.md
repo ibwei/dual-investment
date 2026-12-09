@@ -57,7 +57,9 @@
 
 ## Binance 403
 
-公开网页接口不需要 API 密钥。请求带上网页同款头：`clienttype: web`、`lang: zh-CN`、`origin`、`referer`。从这台开发机访问是 200。线上如果仍是 403，返回的是币安风控 HTML，不是「缺 Key」。页脚不再把这段 HTML 原文打出来，只写「对方拒绝了这次请求」。签名接口 `api.binance.com` 在部分机房还会被地区限制，配了只读密钥也未必能通。
+公开网页接口从开发机可以 200，但从线上 Worker（Cloudflare 出口 IP）会被风控 403。请求头已经是网页同款（`clienttype`、`lang`、`origin`、`referer`），再加头也过不了。页脚只写「对方拒绝了这次请求」，不再贴 HTML。
+
+要在线上接通：在 Cloudflare → Workers → `tools` → Settings → Variables and Secrets 添加 `BINANCE_API_KEY` 和 `BINANCE_API_SECRET`（API 管理里勾只读即可）。不要把密钥发到对话或提交到仓库。有密钥后，公开接口 403 会自动改试 `GET /sapi/v1/dci/product/list`，主机按 `api.binance.com`、`api1`、`api2`、`api3` 依次试。部分机房对 `api.binance.com` 仍有地区限制，那种情况密钥也打不开。
 
 ## Bybit
 

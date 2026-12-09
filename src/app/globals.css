@@ -184,24 +184,23 @@ a { color: inherit; }
   display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 4px 12px; align-items: center;
   padding: 6px 24px; cursor: pointer;
 }
-.di-hbars { display: flex; flex-direction: column; gap: 0; min-width: 0; }
-.di-hbar {
-  display: grid; grid-template-columns: 92px 92px minmax(0, 1fr); align-items: center; gap: 8px;
-  min-height: 0; text-decoration: none;
-}
+.di-hpack { display: grid; grid-template-columns: max-content minmax(0, 1fr); column-gap: 12px; align-items: center; min-width: 0; }
+.di-hlabels { display: flex; flex-direction: column; gap: 4px; }
+.di-hlabel { display: flex; align-items: center; gap: 8px; }
 .di-hapr { font-size: 13px; font-weight: 500; }
-.di-hbar.is-dim .di-hapr { color: var(--muted); font-weight: 400; }
-.di-htrack { height: 14px; border-radius: 0; background: var(--line-soft); overflow: hidden; }
+.di-hlabel.is-dim .di-hapr { color: var(--muted); font-weight: 400; }
+.di-htracks { display: flex; flex-direction: column; gap: 0; min-width: 0; }
+.di-htrack { height: 6px; border-radius: 0; background: var(--line-soft); overflow: hidden; }
 .di-hfill { display: block; height: 100%; border-radius: 0; }
-.di-hbar:first-child .di-htrack { border-top-left-radius: 4px; border-top-right-radius: 4px; }
-.di-hbar:last-child .di-htrack { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
-.di-hbar:only-child .di-htrack { border-radius: 4px; }
-.di-hbar.bitget .di-hfill { background: var(--bitget); }
-.di-hbar.okx .di-hfill { background: var(--okx); }
-.di-hbar.binance .di-hfill { background: var(--bn); }
-.di-hbar.bybit .di-hfill { background: var(--bybit); }
-.di-hbar.gate .di-hfill { background: var(--gate); }
-.di-hbar.is-dim .di-hfill { opacity: 0.55; }
+.di-htrack:first-child { border-top-left-radius: 3px; border-top-right-radius: 3px; }
+.di-htrack:last-child { border-bottom-left-radius: 3px; border-bottom-right-radius: 3px; }
+.di-htrack:only-child { border-radius: 3px; }
+.di-htrack.bitget .di-hfill { background: var(--bitget); }
+.di-htrack.okx .di-hfill { background: var(--okx); }
+.di-htrack.binance .di-hfill { background: var(--bn); }
+.di-htrack.bybit .di-hfill { background: var(--bybit); }
+.di-htrack.gate .di-hfill { background: var(--gate); }
+.di-htrack.is-dim .di-hfill { opacity: 0.55; }
 
 .di-spot { display: flex; align-items: center; gap: 10px; padding: 8px 24px; color: var(--muted); font-size: 12px; }
 .di-spot::before, .di-spot::after { content: ""; flex: 1; border-top: 1px dashed var(--line-strong); }
@@ -289,7 +288,8 @@ a { color: inherit; }
   .di-kpi-v { font-size: 20px; }
   .di-chain-top, .di-chart-tools, .di-row2, .di-row3, .di-ladder-head, .di-spot, .di-foot { padding-left: 12px; padding-right: 12px; }
   .di-dates { margin-inline: -12px; padding-inline: 12px; }
-  .di-hbar { grid-template-columns: 78px 72px minmax(0, 1fr); gap: 4px; }
+  .di-hpack { column-gap: 8px; }
+  .di-hlabel { gap: 6px; }
   .di-row2.cols-two, .di-ladder-head.cols-two { grid-template-columns: minmax(0, 1fr) 84px minmax(0, 1fr); }
   .di-apr { width: 78px; font-size: 12px; gap: 4px; }
   .di-apr-name { display: none; }
