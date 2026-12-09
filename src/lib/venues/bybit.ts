@@ -9,10 +9,15 @@ type BybitProduct = {
   baseCoin?: string;
   quoteCoin?: string;
   status?: string;
+  duration?: string;
   settlementTime?: string;
+  expectReceiveAt?: string;
   minPurchaseQuoteAmount?: string;
   minPurchaseBaseAmount?: string;
 };
+
+// 不带 duration 时，Bybit 往往只回最短的一档（页面上就像只有 1 小时）。
+const DURATIONS = ['', '8h', '1d', '2d', '3d', '4d', '5d', '6d', '7d', '10d', '12d', '14d', '20d', '30d', '60d', '90d', '180d'];
 
 type QuoteLevel = {
   selectPrice?: string;
@@ -60,12 +65,12 @@ async function mapExtra(product: BybitProduct, dir: Dir, now: number): Promise<P
   const extra = body.result?.list?.[0];
   const levels = dir === 'buy' ? extra?.buyLowPrice : extra?.sellHighPrice;
   const min = num(dir === 'buy' ? product.minPurchaseQuoteAmount : product.minPurchaseBaseAmount);
-  const fallbackExp = num(product.settlementTime);
+  // expiredAt 是这条报价的有效期，通常只有几十分钟，不是产品结算日。
+  const expTs = num(product.settlementTime) ?? num(product.expectReceiveAt);
   const out: Product[] = [];
   for (const level of levels || []) {
     const strike = num(level.selectPrice);
     const apr = aprFromE8(level.apyE8);
-    const expTs = num(level.expiredAt) ?? fallbackExp;
     if (strike == null || apr == null || expTs == null || expTs <= now) continue;
     out.push({
       strike,
@@ -94,13 +99,35 @@ async function pooled<T, R>(items: T[], limit: number, fn: (item: T) => Promise<
   return out;
 }
 
+async function listDuration(base: string, duration: string): Promise<BybitProduct[]> {
+  const q = new URLSearchParams({ category: 'DualAssets', coin: base });
+  if (duration) q.set('duration', duration);
+  const body = await getBybit<{ retCode?: number; retMsg?: string; result?: { list?: BybitProduct[] } }>(
+    `/v5/earn/advance/product?${q.toString()}`,
+  );
+  if (body.retCode && body.retCode !== 0) return [];
+  return body.result?.list || [];
+}
+
 export async function fetchBybitProducts(base: string, quote: string, dir: Dir): Promise<VenueFetch> {
   try {
-    const body = await getBybit<{ retCode?: number; retMsg?: string; result?: { list?: BybitProduct[] } }>(
-      `/v5/earn/advance/product?category=DualAssets&coin=${encodeURIComponent(base)}`,
-    );
-    if (body.retCode && body.retCode !== 0) throw new Error(body.retMsg || `Bybit code ${body.retCode}`);
-    const products = (body.result?.list || []).filter((p) => p.status === 'Available' && (p.quoteCoin || '').toUpperCase() === quote && (p.baseCoin || '').toUpperCase() === base);
+    const lists = await pooled(DURATIONS, 6, async (duration) => {
+      try {
+        return await listDuration(base, duration);
+      } catch (e) {
+        if (!duration || blocked(clipErr(e))) throw e;
+        return [];
+      }
+    });
+    const byId = new Map<string, BybitProduct>();
+    for (const list of lists) {
+      for (const p of list) {
+        if (!p.productId || p.status !== 'Available') continue;
+        if ((p.quoteCoin || '').toUpperCase() !== quote || (p.baseCoin || '').toUpperCase() !== base) continue;
+        byId.set(p.productId, p);
+      }
+    }
+    const products = [...byId.values()];
     const now = Date.now();
     const groups = await pooled(products, 6, (p) => mapExtra(p, dir, now));
     return {
@@ -111,7 +138,7 @@ export async function fetchBybitProducts(base: string, quote: string, dir: Dir):
         keysLoaded: false,
         count: groups.reduce((n, g) => n + g.length, 0),
         error: null,
-        modeReason: '公开接口 /v5/earn/advance/product 和 product-extra-info，不需要密钥',
+        modeReason: '公开接口按 8h 到 180d 逐个期限取产品，再用 settlementTime 对齐。expiredAt 只是报价有效期，不能当到期日。',
       },
     };
   } catch (e) {

@@ -68,7 +68,7 @@
 - `GET https://api.bybit.com/v5/earn/advance/product?category=DualAssets&coin=BTC`
 - `GET https://api.bybit.com/v5/earn/advance/product-extra-info?category=DualAssets&productId=`
 
-低买读 `buyLowPrice`，高卖读 `sellHighPrice`。`apyE8 / 1e8` 是年化小数。`api.bybit.com` 和 `api.bytick.com` 从部分网络会被 CloudFront 按国家 403，这同样不是缺密钥。现货用 `/v5/market/tickers?category=spot`。
+不带 `duration` 时经常只返回最短的一档，所以会按 `8h、1d、2d、3d、4d、5d、6d、7d、10d、12d、14d、20d、30d、60d、90d、180d` 各查一次，再用 `productId` 去重。低买读 `buyLowPrice`，高卖读 `sellHighPrice`。`apyE8 / 1e8` 是年化小数。到期日用产品上的 `settlementTime`（北京时间 16:00，也就是 UTC 08:00）。报价里的 `expiredAt` 是这条价格还能用多久，通常不到 1 小时，之前把它当成了结算时间，所以 Bybit 只出现在「1 小时」那一档。`api.bybit.com` 和 `api.bytick.com` 从部分网络会被 CloudFront 按国家 403，这同样不是缺密钥。现货用 `/v5/market/tickers?category=spot`。
 
 申购页：`https://www.bybit.com/zh-MY/earn/dual-asset`
 
