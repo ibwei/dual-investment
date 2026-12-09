@@ -63,6 +63,8 @@
 
 签名接口已经能读到 Worker 上的 `BINANCE_API_KEY` / `BINANCE_API_SECRET`。`api.binance.com`（以及 api1、api2、api3）对这个出口返回 HTTP 451，文案是 restricted location。密钥权限没问题，是币安按来源 IP 拒绝。所以签名接口打不开时，页面靠 `www.binance.info` 的公开接口。
 
+这两项如果加在 Worker 的明文 Variables 里，`cf deploy` 会因为本地配置没有它们而在 CI 里中止，并且构建日志会把值打出来。不要用明文 Variables。需要密钥时用 Secrets。当前部署为了能继续上传，会在 `cf deploy` 上补 `--force`，明文 Variables 会被这次上传拿掉。公开接口不依赖它们。
+
 ## Bybit
 
 官方公开接口，不需要密钥：
