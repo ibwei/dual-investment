@@ -20,6 +20,18 @@ function headersFor(host: string) {
   };
 }
 
+function proxy() {
+  const url = (process.env.BINANCE_PROXY_URL || '').replace(/\/$/, '');
+  if (!url) return null;
+  return { url, token: process.env.BINANCE_PROXY_TOKEN || '' };
+}
+
+function requestHeaders(host: string, throughProxy: boolean) {
+  if (!throughProxy) return headersFor(host);
+  const token = proxy()?.token || '';
+  return token ? { 'x-proxy-token': token } : {};
+}
+
 type BnItem = {
   id?: string | number;
   strikePrice?: string;
@@ -62,7 +74,7 @@ function mapWeb(list: BnItem[], now: number): Product[] {
   return out;
 }
 
-async function fetchPublicFrom(host: string, base: string, quote: string, dir: Dir): Promise<Product[]> {
+async function fetchPublicFrom(host: string, base: string, quote: string, dir: Dir, throughProxy = false): Promise<Product[]> {
   const projectType = dir === 'buy' ? 'DOWN' : 'UP';
   const investmentAsset = dir === 'buy' ? quote : base;
   const targetAsset = dir === 'buy' ? base : quote;
@@ -71,7 +83,7 @@ async function fetchPublicFrom(host: string, base: string, quote: string, dir: D
   let total = Infinity;
   for (let page = 1; page <= 8 && all.length < total; page++) {
     const url = `${host}${LIST_PATH}?investmentAsset=${encodeURIComponent(investmentAsset)}&targetAsset=${encodeURIComponent(targetAsset)}&projectType=${projectType}&sortType=APY_DESC&pageIndex=${page}&pageSize=200`;
-    const body = await getJson<{ code?: string; message?: string; data?: { total?: number | string; list?: BnItem[] } | null }>(url, headersFor(host));
+    const body = await getJson<{ code?: string; message?: string; data?: { total?: number | string; list?: BnItem[] } | null }>(url, requestHeaders(host, throughProxy));
     if (body.code && body.code !== '000000') throw new Error(body.message || `Binance code ${body.code}`);
     const data = body.data;
     if (!data?.list) break;
@@ -83,7 +95,15 @@ async function fetchPublicFrom(host: string, base: string, quote: string, dir: D
 }
 
 async function fetchPublic(base: string, quote: string, dir: Dir): Promise<Product[]> {
+  const relay = proxy();
   const errors: string[] = [];
+  if (relay) {
+    try {
+      return await fetchPublicFrom(relay.url, base, quote, dir, true);
+    } catch (e) {
+      errors.push(`proxy ${clipErr(e)}`);
+    }
+  }
   for (const host of WEB_HOSTS) {
     try {
       return await fetchPublicFrom(host, base, quote, dir);
@@ -144,7 +164,9 @@ export async function fetchBinanceProducts(base: string, quote: string, dir: Dir
         keysLoaded: loaded,
         count: products.length,
         error: null,
-        modeReason: '公开网页接口。www.binance.com 在 Cloudflare 上会被 CloudFront 拦，所以先走币安备用域名 www.binance.info',
+        modeReason: proxy()
+          ? '经自有服务器转发币安公开网页接口。请求不从 Cloudflare 出口直接打到币安。'
+          : '公开网页接口。www.binance.com 在 Cloudflare 上会被 CloudFront 拦，所以先走币安备用域名 www.binance.info',
       },
     };
   } catch (publicErr) {
@@ -192,9 +214,13 @@ export async function fetchBinanceProducts(base: string, quote: string, dir: Dir
 
 export async function fetchBinanceCoins(): Promise<Set<string>> {
   let last: unknown = new Error('币安币种列表没有响应');
-  for (const host of WEB_HOSTS) {
+  const hosts: { host: string; throughProxy: boolean }[] = [];
+  const relay = proxy();
+  if (relay) hosts.push({ host: relay.url, throughProxy: true });
+  for (const host of WEB_HOSTS) hosts.push({ host, throughProxy: false });
+  for (const { host, throughProxy } of hosts) {
     try {
-      const body = await getJson<{ code?: string; data?: { list?: { asset?: string }[] } }>(`${host}${OVERVIEW_PATH}`, headersFor(host));
+      const body = await getJson<{ code?: string; data?: { list?: { asset?: string }[] } }>(`${host}${OVERVIEW_PATH}`, requestHeaders(host, throughProxy));
       if (body.code && body.code !== '000000') throw new Error(`Binance code ${body.code}`);
       const set = new Set<string>();
       for (const row of body.data?.list || []) {
