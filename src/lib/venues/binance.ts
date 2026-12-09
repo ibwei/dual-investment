@@ -3,18 +3,22 @@ import { getJson } from '../http';
 import { clipErr, num } from '../num';
 import type { Dir, Product, VenueFetch } from '../types';
 
-const LIST = 'https://www.binance.com/bapi/earn/v5/friendly/pos/dc/project/list';
-const OVERVIEW = 'https://www.binance.com/bapi/earn/v1/friendly/pos/dc/underlying/overview?isMatchUserAsset=false&uiMode=PRO_MODE';
+// www.binance.com 走 CloudFront，Cloudflare Worker 的出口会被 WAF 回 403。
+// www.binance.info 是币安自己的备用域名，同一条 bapi，前面是 Cloudflare，Worker 呼得出去。
+const WEB_HOSTS = ['https://www.binance.info', 'https://www.binance.com'];
+const LIST_PATH = '/bapi/earn/v5/friendly/pos/dc/project/list';
+const OVERVIEW_PATH = '/bapi/earn/v1/friendly/pos/dc/underlying/overview?isMatchUserAsset=false&uiMode=PRO_MODE';
 const SAPI_HOSTS = ['https://api.binance.com', 'https://api1.binance.com', 'https://api2.binance.com', 'https://api3.binance.com'];
 
-// 币安网页自己带的头。缺了这些，Cloudflare 出口 IP 经常被 WAF 回一段 403 HTML，不是缺 API 密钥。
-const HEADERS = {
-  clienttype: 'web',
-  lang: 'zh-CN',
-  origin: 'https://www.binance.com',
-  referer: 'https://www.binance.com/zh-CN/dual-investment',
-  'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8',
-};
+function headersFor(host: string) {
+  return {
+    clienttype: 'web',
+    lang: 'zh-CN',
+    origin: host,
+    referer: `${host}/zh-CN/dual-investment`,
+    'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8',
+  };
+}
 
 type BnItem = {
   id?: string | number;
@@ -58,7 +62,7 @@ function mapWeb(list: BnItem[], now: number): Product[] {
   return out;
 }
 
-async function fetchPublic(base: string, quote: string, dir: Dir): Promise<Product[]> {
+async function fetchPublicFrom(host: string, base: string, quote: string, dir: Dir): Promise<Product[]> {
   const projectType = dir === 'buy' ? 'DOWN' : 'UP';
   const investmentAsset = dir === 'buy' ? quote : base;
   const targetAsset = dir === 'buy' ? base : quote;
@@ -66,8 +70,8 @@ async function fetchPublic(base: string, quote: string, dir: Dir): Promise<Produ
   const all: BnItem[] = [];
   let total = Infinity;
   for (let page = 1; page <= 8 && all.length < total; page++) {
-    const url = `${LIST}?investmentAsset=${encodeURIComponent(investmentAsset)}&targetAsset=${encodeURIComponent(targetAsset)}&projectType=${projectType}&sortType=APY_DESC&pageIndex=${page}&pageSize=200`;
-    const body = await getJson<{ code?: string; message?: string; data?: { total?: number | string; list?: BnItem[] } | null }>(url, HEADERS);
+    const url = `${host}${LIST_PATH}?investmentAsset=${encodeURIComponent(investmentAsset)}&targetAsset=${encodeURIComponent(targetAsset)}&projectType=${projectType}&sortType=APY_DESC&pageIndex=${page}&pageSize=200`;
+    const body = await getJson<{ code?: string; message?: string; data?: { total?: number | string; list?: BnItem[] } | null }>(url, headersFor(host));
     if (body.code && body.code !== '000000') throw new Error(body.message || `Binance code ${body.code}`);
     const data = body.data;
     if (!data?.list) break;
@@ -76,6 +80,18 @@ async function fetchPublic(base: string, quote: string, dir: Dir): Promise<Produ
     if (data.list.length < 200) break;
   }
   return mapWeb(all, now);
+}
+
+async function fetchPublic(base: string, quote: string, dir: Dir): Promise<Product[]> {
+  let last: unknown = new Error('币安网页接口没有响应');
+  for (const host of WEB_HOSTS) {
+    try {
+      return await fetchPublicFrom(host, base, quote, dir);
+    } catch (e) {
+      last = e;
+    }
+  }
+  throw last;
 }
 
 async function fetchSigned(base: string, quote: string, dir: Dir): Promise<Product[]> {
@@ -128,7 +144,7 @@ export async function fetchBinanceProducts(base: string, quote: string, dir: Dir
         keysLoaded: loaded,
         count: products.length,
         error: null,
-        modeReason: '公开网页接口 bapi/earn/v5/friendly/pos/dc/project/list',
+        modeReason: '公开网页接口。www.binance.com 在 Cloudflare 上会被 CloudFront 拦，所以先走币安备用域名 www.binance.info',
       },
     };
   } catch (publicErr) {
@@ -141,7 +157,7 @@ export async function fetchBinanceProducts(base: string, quote: string, dir: Dir
           keysLoaded: false,
           count: 0,
           error: clipErr(publicErr),
-          modeReason: '币安网页接口从 Cloudflare 出口被风控 403。请在 Worker「tools」的密钥里添加 BINANCE_API_KEY 和 BINANCE_API_SECRET（只读），不要把密钥发到对话里。',
+          modeReason: '币安网页接口从这里失败了，签名接口也还没有密钥。请在 Worker「tools」加上只读 BINANCE_API_KEY 和 BINANCE_API_SECRET，不要把密钥发到对话里。',
         },
       };
     }
@@ -166,8 +182,8 @@ export async function fetchBinanceProducts(base: string, quote: string, dir: Dir
           mode: 'signed',
           keysLoaded: true,
           count: 0,
-          error: clipErr(signedErr),
-          modeReason: '公开接口和签名接口都失败了。api.binance.com 在部分机房 IP 会返回地区限制。',
+          error: `网页接口 ${clipErr(publicErr)}；签名接口 ${clipErr(signedErr)}`,
+          modeReason: '密钥已经在用。api.binance.com 对 Cloudflare 出口返回 451 地区限制，网页接口若再失败，这一家就没有报价。',
         },
       };
     }
@@ -175,11 +191,19 @@ export async function fetchBinanceProducts(base: string, quote: string, dir: Dir
 }
 
 export async function fetchBinanceCoins(): Promise<Set<string>> {
-  const body = await getJson<{ code?: string; data?: { list?: { asset?: string }[] } }>(OVERVIEW, HEADERS);
-  if (body.code && body.code !== '000000') throw new Error(`Binance code ${body.code}`);
-  const set = new Set<string>();
-  for (const row of body.data?.list || []) {
-    if (row.asset) set.add(row.asset.toUpperCase());
+  let last: unknown = new Error('币安币种列表没有响应');
+  for (const host of WEB_HOSTS) {
+    try {
+      const body = await getJson<{ code?: string; data?: { list?: { asset?: string }[] } }>(`${host}${OVERVIEW_PATH}`, headersFor(host));
+      if (body.code && body.code !== '000000') throw new Error(`Binance code ${body.code}`);
+      const set = new Set<string>();
+      for (const row of body.data?.list || []) {
+        if (row.asset) set.add(row.asset.toUpperCase());
+      }
+      return set;
+    } catch (e) {
+      last = e;
+    }
   }
-  return set;
+  throw last;
 }

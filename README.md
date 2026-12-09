@@ -1,4 +1,4 @@
-# 双币引导
+# 双币赢年化对比
 
 把 **Bitget、OKX、Binance、Bybit、Gate** 的双币赢按到期日和目标价对齐，比较同一档的年化，并做收益试算。只比价、只跳转到各家申购页，不代客下单。
 
@@ -49,7 +49,7 @@ Workers Builds（Git 集成，不是 GitHub Actions）请填：
 | 变量 | 作用 |
 | --- | --- |
 | `OKX_API_KEY` / `OKX_API_SECRET` / `OKX_API_PASSPHRASE` | 公开接口失败时，改用签名的 `GET /api/v5/finance/sfp/dcd/products`。密钥只需 Read。 |
-| `BINANCE_API_KEY` / `BINANCE_API_SECRET` | 币安网页接口从 Cloudflare 出口会被 403。把这两个只读密钥加到 Worker「tools」的 Settings → Variables and Secrets，不要发到对话或写进仓库。部署后公开接口失败会自动改走签名接口。 |
+| `BINANCE_API_KEY` / `BINANCE_API_SECRET` | 备用。`www.binance.com` 走 CloudFront，Worker 会被 403；页面先请求币安备用域名 `www.binance.info` 的同一条公开接口。签名接口 `api.binance.com` 对 Cloudflare 出口会回 451 地区限制，密钥加上也不一定能读到。不要把密钥发到对话或写进仓库。 |
 
 密钥只留在服务端。页面不会向浏览器要密钥，也不会发起申购。
 

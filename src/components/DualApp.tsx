@@ -1,5 +1,6 @@
 'use client';
 
+import { dirName, expLabel, leftDays, leftLabel, trError, useI18n } from '@/lib/i18n';
 import type { CoinRow, CompareResponse, Dir, Row, Side, Venue } from '@/lib/types';
 import { VENUES } from '@/lib/types';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
@@ -44,39 +45,9 @@ function fmtAmt(v: number | null | undefined, ccy: string) {
 const usd = (v: number | null | undefined) =>
   v == null || !Number.isFinite(v) ? '—' : `$${Math.abs(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
-function leftDays(days: number) {
-  if (days < 1) return `${Math.max(1, Math.round(days * 24))} 小时`;
-  return `${days.toFixed(days < 10 ? 1 : 0)} 天`;
-}
-
 function clock(ts: number) {
   return new Date(ts).toLocaleTimeString('zh-CN', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' });
 }
-
-const bjTime = new Intl.DateTimeFormat('zh-CN', {
-  timeZone: 'Asia/Shanghai',
-  month: 'numeric',
-  day: 'numeric',
-  hour: '2-digit',
-  minute: '2-digit',
-  hour12: false,
-});
-
-function expLabel(ts: number) {
-  const p = Object.fromEntries(bjTime.formatToParts(ts).map((x) => [x.type, x.value]));
-  return `${p.month}月${p.day}日 ${p.hour}:${p.minute} 到期`;
-}
-
-function leftLabel(ts: number, now: number) {
-  const m = Math.max(0, Math.floor((ts - now) / 60000));
-  if (m <= 0) return '即将结算';
-  const d = Math.floor(m / 1440);
-  const h = Math.floor((m % 1440) / 60);
-  const mm = m % 60;
-  return `还剩 ${d ? `${d} 天 ${h} 小时` : h ? `${h} 小时 ${mm} 分` : `${mm} 分`}`;
-}
-
-const dirName = (d: Dir) => (d === 'sell' ? '高卖' : '低买');
 
 function Mark({ v }: { v: Venue }) {
   const letter = MARK[v];
@@ -120,6 +91,7 @@ function readVenues(): Venue[] {
 }
 
 export function DualApp() {
+  const { lang, setLang, t } = useI18n();
   const [base, setBase] = useState('BTC');
   const [dir, setDir] = useState<Dir>('buy');
   const [pf, setPf] = useState<'all' | 'all3' | Venue>('all');
@@ -159,7 +131,7 @@ export function DualApp() {
     } catch (e) {
       if (id !== req.current) return;
       if (auto && ctx.current.loadedAt) return;
-      setErr(e instanceof Error ? e.message : '读取失败');
+      setErr(e instanceof Error ? e.message : '读取失败'); // translated at render
     } finally {
       if (id === req.current) setLoading(false);
     }
@@ -298,7 +270,7 @@ export function DualApp() {
 
   function where(c: CoinRow) {
     const names = VENUES.filter((v) => c[v]).map((v) => LINKS[v].name);
-    if (names.length === VENUES.length) return '全部';
+    if (names.length === VENUES.length) return t.all;
     return names.join(' · ') || '—';
   }
 
@@ -306,24 +278,27 @@ export function DualApp() {
     <div className="page">
       <header className="top">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true">引</span>
-          <div>
-            <h1>双币引导</h1>
-            <p>把 Bitget、OKX、Binance、Bybit、Gate 的双币赢按到期日和目标价对齐，同一档谁的年化更高，一眼看清。</p>
+          <div className="brand-row">
+            <h1>{t.title}</h1>
+            <div className="lang-switch" role="group" aria-label={t.language}>
+              <button type="button" aria-pressed={lang === 'zh'} onClick={() => setLang('zh')}>中文</button>
+              <button type="button" aria-pressed={lang === 'en'} onClick={() => setLang('en')}>EN</button>
+            </div>
           </div>
+          <p>{t.tagline}</p>
         </div>
       </header>
 
       <main className="di">
         <div className="di-bar">
-          <div className="di-seg" id="coins" role="group" aria-label="币种">
+          <div className="di-seg" id="coins" role="group" aria-label={t.coin}>
             {coinButtons.map((c) => (
               <button key={c} type="button" aria-pressed={c === base} onClick={() => { setDate(null); setSel(null); setBase(c); }}>{c}</button>
             ))}
           </div>
           <div className="di-more" ref={moreRef}>
             <button type="button" className="di-more-btn" aria-expanded={moreOpen} onClick={() => { setMoreOpen((v) => !v); setMoreQ(''); }}>
-              更多币种
+              {t.moreCoins}
               <span aria-hidden="true">▾</span>
             </button>
             {moreOpen && (
@@ -332,15 +307,15 @@ export function DualApp() {
                   <input
                     value={moreQ}
                     onChange={(e) => setMoreQ(e.target.value)}
-                    placeholder="搜索币种"
-                    aria-label="搜索币种"
+                    placeholder={t.searchCoins}
+                    aria-label={t.searchCoins}
                     onKeyDown={(e) => {
                       if (e.key === 'Enter' && moreList[0]) {
                         setDate(null); setSel(null); setBase(moreList[0].coin); setMoreOpen(false);
                       }
                     }}
                   />
-                  <span className="di-more-count">{allCoins.length ? `共 ${allCoins.length} 个` : ''}</span>
+                  <span className="di-more-count">{allCoins.length ? t.coinCount(allCoins.length) : ''}</span>
                 </div>
                 <div className="di-more-list">
                   {moreList.length ? moreList.map((c) => (
@@ -353,19 +328,19 @@ export function DualApp() {
                       <b>{c.coin}</b>
                       <span>{where(c)}</span>
                     </button>
-                  )) : <p className="di-more-empty">{allCoins.length ? '没有找到这个币' : '币种列表还在加载…'}</p>}
+                  )) : <p className="di-more-empty">{allCoins.length ? t.noCoin : t.loadingCoins}</p>}
                 </div>
               </div>
             )}
           </div>
 
-          <div className="di-seg" role="group" aria-label="方向">
-            <button type="button" aria-pressed={dir === 'buy'} onClick={() => { setDate(null); setSel(null); setDir('buy'); }}>低买</button>
-            <button type="button" aria-pressed={dir === 'sell'} onClick={() => { setDate(null); setSel(null); setDir('sell'); }}>高卖</button>
+          <div className="di-seg" role="group" aria-label={t.side}>
+            <button type="button" aria-pressed={dir === 'buy'} onClick={() => { setDate(null); setSel(null); setDir('buy'); }}>{t.buy}</button>
+            <button type="button" aria-pressed={dir === 'sell'} onClick={() => { setDate(null); setSel(null); setDir('sell'); }}>{t.sell}</button>
           </div>
-          <div className="di-seg" role="group" aria-label="平台筛选">
-            <button type="button" aria-pressed={pf === 'all'} onClick={() => setPf('all')}>全部</button>
-            <button type="button" aria-pressed={pf === 'all3'} onClick={() => setPf('all3')}>全部都有</button>
+          <div className="di-seg" role="group" aria-label={t.filter}>
+            <button type="button" aria-pressed={pf === 'all'} onClick={() => setPf('all')}>{t.all}</button>
+            <button type="button" aria-pressed={pf === 'all3'} onClick={() => setPf('all3')}>{t.onEvery}</button>
             {VENUES.map((v) => (
               <button key={v} type="button" className="di-pf" aria-pressed={pf === v} onClick={() => setPf(v)}>
                 <span className={`di-logo ${v}`} aria-hidden="true">{MARK[v]}</span>
@@ -374,12 +349,12 @@ export function DualApp() {
             ))}
           </div>
           <div className="di-bar-end">
-            <span className="di-updated">{data ? `${clock(data.fetchedAt)} 更新` : '读取中'}</span>
+            <span className="di-updated">{data ? t.updated(clock(data.fetchedAt)) : t.loading}</span>
             <button
               type="button"
               className={`di-icon-btn${counting && !loading ? ' is-counting' : ''}${loading ? ' is-loading' : ''}`}
               onClick={() => void load(true, false)}
-              aria-label="立即刷新报价"
+              aria-label={t.refresh}
             >
               <svg className="di-ring" viewBox="0 0 36 36" aria-hidden="true">
                 <circle cx="18" cy="18" r="16" pathLength="100" />
@@ -391,11 +366,11 @@ export function DualApp() {
         </div>
 
         <div className="di-layout">
-          <section className="di-chain" aria-label="年化阶梯">
+          <section className="di-chain" aria-label={t.ladder}>
             <div className="di-chain-top">
               <Kpis rows={dayRows} venues={venues} data={data} activeDate={activeDate} />
               <Verdict rows={dayRows} venues={venues} data={data} pf={pf} now={now} />
-              <div className="di-dates" role="tablist" aria-label="到期日">
+              <div className="di-dates" role="tablist" aria-label={t.expiry}>
                 {dateList.map((d) => (
                   <button
                     key={d.date}
@@ -403,10 +378,10 @@ export function DualApp() {
                     role="tab"
                     aria-selected={d.date === activeDate}
                     onClick={() => { setDate(d.date); setSel(null); }}
-                    title={`${d.date} 16:00（北京时间）结算`}
+                    title={t.settlesAt(d.date)}
                   >
                     <b>{d.date.slice(5)}</b>
-                    <span>{leftDays(d.days)}</span>
+                    <span>{leftDays(d.days, lang)}</span>
                   </button>
                 ))}
               </div>
@@ -414,7 +389,7 @@ export function DualApp() {
 
             <div className="di-chart-tools">
               <fieldset className="di-checks">
-                <legend>图上显示</legend>
+                <legend>{t.showOnChart}</legend>
                 {VENUES.map((v) => (
                   <label key={v} className={`di-check ${v}`}>
                     <input
@@ -427,19 +402,19 @@ export function DualApp() {
                 ))}
               </fieldset>
               <p className="di-chart-hint">
-                {layout === 'three' && '同一档的柱子贴在一起，年化高的排在上面。'}
-                {layout === 'two' && '两家对看：左边是这一档年化更高的一家。'}
-                {layout === 'one' && `只看 ${LINKS[venues[0]].name}。`}
-                {' '}整列仍按目标价排列。
+                {layout === 'three' && t.hintThree}
+                {layout === 'two' && t.hintTwo}
+                {layout === 'one' && t.hintOne(LINKS[venues[0]].name)}
+                {' '}{t.hintOrder}
               </p>
             </div>
 
             {!data && !err && <ul className="di-ladder">{Array.from({ length: 8 }, (_, i) => <li key={i} className="di-skel" />)}</ul>}
-            {err && !data && <p className="di-empty">读取失败：{err}。点右上角再试。</p>}
+            {err && !data && <p className="di-empty">{t.loadFail(trError(lang, err))}</p>}
             {data && !dayRows.length && (
               <p className="di-empty">
-                {pf === 'all3' ? '这几家没有同一天、同一个目标价的档位' : `目前没有符合条件的 ${data.base} ${dirName(data.dir)} 产品`}
-                ，换个币种、方向或筛选试试。
+                {pf === 'all3' ? t.noSharedStrike : t.noMatch(data.base, dirName(data.dir, lang))}
+                {t.tryOther}
               </p>
             )}
 
@@ -457,27 +432,21 @@ export function DualApp() {
                           <span>{spct(r.dev)}</span>
                         </button>
                         <div className="di-hpack">
-                          <div className="di-hlabels">
-                            {order.map((x, idx) => {
-                              const isTop = top?.key === r.key && top.v === x.v;
-                              return (
-                                <div key={x.v} className={`di-hlabel ${x.v}${idx > 0 ? ' is-dim' : ''}`}>
+                          {order.map((x, idx) => {
+                            const isTop = top?.key === r.key && top.v === x.v;
+                            const w = Math.max(2, (x.side.apr / maxApr) * 100);
+                            return (
+                              <div key={x.v} className="di-hrow">
+                                <div className={`di-hlabel ${x.v}${idx > 0 ? ' is-dim' : ''}`}>
                                   <span className="di-hname"><Mark v={x.v} /></span>
-                                  <span className="di-hapr num">{pct(x.side.apr)}{isTop && <em className={`di-top ${x.v}`}>最高</em>}</span>
+                                  <span className="di-hapr num">{pct(x.side.apr)}{isTop && <em className={`di-top ${x.v}`}>{t.best}</em>}</span>
                                 </div>
-                              );
-                            })}
-                          </div>
-                          <div className="di-htracks">
-                            {order.map((x, idx) => {
-                              const w = Math.max(2, (x.side.apr / maxApr) * 100);
-                              return (
-                                <span key={x.v} className={`di-htrack ${x.v}${idx > 0 ? ' is-dim' : ''}`}>
+                                <span className={`di-htrack ${x.v}${idx > 0 ? ' is-dim' : ''}`}>
                                   <span className="di-hfill" style={{ width: `${w}%` }} />
                                 </span>
-                              );
-                            })}
-                          </div>
+                              </div>
+                            );
+                          })}
                         </div>
                       </div>
                     </li>
@@ -490,9 +459,9 @@ export function DualApp() {
             {!!dayRows.length && layout !== 'three' && (
               <ul className="di-ladder" data-layout={layout}>
                 <li className={`di-ladder-head cols-${layout}`}>
-                  {layout === 'two' ? <span>这一档更高</span> : <span><Mark v={venues[0]} /></span>}
-                  <span>目标价</span>
-                  {layout === 'two' && <span>更低</span>}
+                  {layout === 'two' ? <span>{t.higherHere}</span> : <span><Mark v={venues[0]} /></span>}
+                  <span>{t.strike}</span>
+                  {layout === 'two' && <span>{t.lower}</span>}
                 </li>
                 {dayRows.map((r, i) => {
                   const order = ranked(r, venues);
@@ -544,9 +513,11 @@ export function DualApp() {
 }
 
 function Spot({ refPx }: { refPx: number }) {
+  const { t } = useI18n();
+  const px = price(refPx);
   return (
-    <div className="di-spot" aria-label={`现价 ${price(refPx)}`}>
-      <span>现价 <b className="num">{price(refPx)}</b></span>
+    <div className="di-spot" aria-label={t.spotAria(px)}>
+      <span>{t.spot} <b className="num">{px}</b></span>
     </div>
   );
 }
@@ -559,8 +530,9 @@ function SideBar({
   right: boolean;
   isTop: boolean;
 }) {
+  const { t } = useI18n();
   if (!cell) {
-    return <span className={`di-side${right ? ' r' : ''} none`}><span className="di-none">暂无</span></span>;
+    return <span className={`di-side${right ? ' r' : ''} none`}><span className="di-none">{t.none}</span></span>;
   }
   const w = Math.max(2, (cell.side.apr / maxApr) * 86);
   return (
@@ -570,7 +542,7 @@ function SideBar({
         <span className="di-apr num">
           <span className="di-apr-name">{LINKS[cell.v].name}</span>
           {pct(cell.side.apr)}
-          {isTop && <em className={`di-top ${cell.v}`}>最高</em>}
+          {isTop && <em className={`di-top ${cell.v}`}>{t.best}</em>}
         </span>
       </span>
     </div>
@@ -578,6 +550,7 @@ function SideBar({
 }
 
 function Kpis({ rows, venues, data, activeDate }: { rows: Row[]; venues: Venue[]; data: CompareResponse | null; activeDate: string | null }) {
+  const { t } = useI18n();
   if (!data || !rows.length) return <div className="di-kpis" />;
   const best = rows
     .flatMap((r) => ranked(r, venues).map((x) => ({ r, v: x.v, apr: x.side.apr })))
@@ -590,30 +563,30 @@ function Kpis({ rows, venues, data, activeDate }: { rows: Row[]; venues: Venue[]
   return (
     <dl className="di-kpis">
       <div className="di-kpi">
-        <dt>最高年化</dt>
+        <dt>{t.bestApr}</dt>
         <dd>
           <span className="di-kpi-v num">{pct(best?.apr ?? null)}</span>
-          <span className="di-kpi-sub">{best && <Mark v={best.v} />}目标价 {price(best?.r.strike)}</span>
+          <span className="di-kpi-sub">{best && <Mark v={best.v} />}{t.strikePrice(price(best?.r.strike))}</span>
         </dd>
       </div>
       <div className="di-kpi">
-        <dt>{venues.length > 1 ? '可对照目标价' : '可选目标价'}</dt>
+        <dt>{venues.length > 1 ? t.comparable : t.selectable}</dt>
         <dd>
           <span className="di-kpi-v num">
             {venues.length > 1 ? <>{comparable}<span className="di-vs-sep">/</span><span className="di-kpi-of">{rows.length}</span></> : rows.length}
           </span>
           <span className="di-kpi-sub">
             {venues.length > 1
-              ? (comparable ? `至少两家都有报价 · 这一天共 ${total} 档` : '这一天没有两家都能对上的档')
-              : `${LINKS[venues[0]].name} 的目标价`}
+              ? (comparable ? t.atLeastTwo(total) : t.noTwo)
+              : t.onlyVenue(LINKS[venues[0]].name)}
           </span>
         </dd>
       </div>
       <div className="di-kpi">
-        <dt>现价</dt>
+        <dt>{t.spot}</dt>
         <dd>
           <span className="di-kpi-v num">{price(s.ref)}</span>
-          <span className="di-kpi-sub">{chg != null ? `今日 ${spct(chg)}` : spotNames.length ? `${spotNames.join(' / ')} 行情` : '暂无行情'}</span>
+          <span className="di-kpi-sub">{chg != null ? t.today(spct(chg)) : spotNames.length ? t.quotesFrom(spotNames.join(' / ')) : t.noQuote}</span>
         </dd>
       </div>
     </dl>
@@ -621,22 +594,32 @@ function Kpis({ rows, venues, data, activeDate }: { rows: Row[]; venues: Venue[]
 }
 
 function Verdict({ rows, venues, data, pf, now }: { rows: Row[]; venues: Venue[]; data: CompareResponse | null; pf: string; now: number }) {
-  if (!data) return <p className="di-verdict-line">正在读取各家的报价…</p>;
-  if (!rows.length) return <p className="di-verdict-line">{data.base} {dirName(data.dir)}：没有符合条件的目标价</p>;
+  const { lang, t } = useI18n();
+  if (!data) return <p className="di-verdict-line">{t.loadingQuotes}</p>;
+  if (!rows.length) return <p className="di-verdict-line">{t.emptyStrikes(data.base, dirName(data.dir, lang))}</p>;
   const expTs = Math.min(...rows.map((r) => r.expTs));
   const n = (v: number) => <b className="num">{v}</b>;
   const comparable = rows.filter((r) => present(r, venues).length >= 2);
   const wins = Object.fromEntries(VENUES.map((v) => [v, comparable.filter((r) => ranked(r, venues)[0]?.v === v && (ranked(r, venues)[1] ? ranked(r, venues)[0].side.apr > ranked(r, venues)[1].side.apr : false)).length])) as Record<Venue, number>;
   const ties = comparable.length - VENUES.reduce((s, v) => s + wins[v], 0);
+  const shown = VENUES.filter((v) => venues.includes(v));
   return (
     <p className="di-verdict-line">
-      <span className="di-exp"><b>{expLabel(expTs)}</b>（北京时间）· {leftLabel(expTs, now)}</span>
+      <span className="di-exp"><b>{expLabel(expTs, lang)}</b> {t.beijing} · {leftLabel(expTs, now, lang)}</span>
       <span className="di-v2">
         {pf === 'all3'
-          ? <>每家都能买的目标价 {n(rows.length)} 个</>
-          : <>共 {n(rows.length)} 个目标价{venues.length > 1 && <>，可对照 {n(comparable.length)} 个</>}</>}
+          ? (lang === 'zh' ? <>每家都能买的目标价 {n(rows.length)} 个</> : <>{n(rows.length)} strikes on every venue</>)
+          : (lang === 'zh'
+            ? <>共 {n(rows.length)} 个目标价{venues.length > 1 && <>，可对照 {n(comparable.length)} 个</>}</>
+            : <>{n(rows.length)} strikes{venues.length > 1 && <>, {n(comparable.length)} comparable</>}</>)}
         {comparable.length > 0 && venues.length > 1 && (
-          <>：{VENUES.filter((v) => venues.includes(v)).map((v, i) => <span key={v}>{i ? '，' : ''}{LINKS[v].name} 更高 {n(wins[v])} 个</span>)}{ties ? <>，并列 {n(ties)} 个</> : null}</>
+          <>
+            {lang === 'zh' ? '：' : ': '}
+            {shown.map((v, i) => (
+              <span key={v}>{i ? (lang === 'zh' ? '，' : ', ') : ''}{lang === 'zh' ? <>{LINKS[v].name} 更高 {n(wins[v])} 个</> : <>{LINKS[v].name} higher on {n(wins[v])}</>}</span>
+            ))}
+            {ties ? (lang === 'zh' ? <>，并列 {n(ties)} 个</> : <>, {n(ties)} ties</>) : null}
+          </>
         )}
       </span>
     </p>
@@ -644,22 +627,30 @@ function Verdict({ rows, venues, data, pf, now }: { rows: Row[]; venues: Venue[]
 }
 
 function Foot({ data }: { data: CompareResponse }) {
+  const { lang, t } = useI18n();
   const dot = (ok: boolean) => <span className={`di-dot ${ok ? 'ok' : 'err'}`} />;
+  const mode = (m: string) => (m === 'public' ? t.publicMode : m === 'signed' ? t.signedMode : '');
   return (
     <p className="di-foot">
       {VENUES.map((v) => (
-        <span key={v}>{dot(data.status[v].ok)}{LINKS[v].name} {data.counts[v]} 条{data.status[v].mode === 'public' ? '（公开接口）' : data.status[v].mode === 'signed' ? '（签名接口）' : ''}　</span>
+        <span key={v}>{dot(data.status[v].ok)}{LINKS[v].name} {t.quoteCount(data.counts[v])}{mode(data.status[v].mode)}　</span>
       ))}
-      {(VENUES.map((v) => data.errors[v]).filter(Boolean) as string[]).map((e) => <span key={e}>出错：{e}　</span>)}
+      {(VENUES.map((v) => data.errors[v]).filter(Boolean) as string[]).map((e) => <span key={e}>{t.errorPrefix}{trError(lang, e)}　</span>)}
       <br />
-      各家都在到期日 16:00（北京时间）结算。年化是交易所给出的 APR，数据仅供参考，以交易所下单页为准。
+      {t.settleNote}
       <br />
-      Bitget、OKX、Binance、Bybit、Gate 的名称归各自公司所有。本工具独立比价，只跳转到各家申购页，不下单，与它们没有合作关系。
+      {t.disclaimer}
+      <br />
+      <a className="di-friend" href="https://zuoye.si/" target="_blank" rel="noopener noreferrer">
+        {t.extended}
+        <span className="di-friend-tag">{t.friend}</span>
+      </a>
     </p>
   );
 }
 
 function Calc({ data, row, amt, onAmt }: { data: CompareResponse | null; row: Row | null; amt: string; onAmt: (v: string) => void }) {
+  const { lang, t } = useI18n();
   const sell = data?.dir === 'sell';
   const ccy = !data ? QUOTE : sell ? data.base : QUOTE;
   const other = !data ? 'BTC' : sell ? QUOTE : data.base;
@@ -667,7 +658,7 @@ function Calc({ data, row, amt, onAmt }: { data: CompareResponse | null; row: Ro
   const a = Number(amt) || 0;
   const toUsd = (v: number, c: string) => (c === QUOTE ? v : ref ? v * ref : null);
 
-  let body: ReactNode = <p className="di-note">点左边任意一档，看这一档各家这一期能拿多少。</p>;
+  let body: ReactNode = <p className="di-note">{t.calcPrompt}</p>;
   if (data && row) {
     const have = VENUES.filter((v) => row[v]);
     const calcs = Object.fromEntries(have.map((v) => {
@@ -686,11 +677,11 @@ function Calc({ data, row, amt, onAmt }: { data: CompareResponse | null; row: Ro
       <>
         <div className="di-gain">
           <div className="di-gain-k">
-            {have.length < 2 ? `这个目标价只在 ${LINKS[have[0]].name} 能买，这一期利息` : same ? '这一期利息一样' : `选 ${LINKS[best].name} 这一期多赚`}
+            {have.length < 2 ? t.onlyHere(LINKS[have[0]].name) : same ? t.sameInterest : t.paysMore(LINKS[best].name)}
           </div>
           <div className="di-gain-v num">
             {have.length < 2 || same ? usd(toUsd(calcs[best].interest, ccy)) : usd(gap)}
-            <small>{leftDays(row.days)}后到期</small>
+            <small>{t.afterExpiry(leftDays(row.days, lang))}</small>
           </div>
         </div>
         <div className="di-scenarios">
@@ -701,9 +692,9 @@ function Calc({ data, row, amt, onAmt }: { data: CompareResponse | null; row: Ro
                 <b className="num">{pct(row[v]!.apr, 2)}</b>
               </div>
               <dl>
-                <div><dt>利息</dt><dd className="num">{fmtAmt(calcs[v].interest, ccy)}<small>{usd(toUsd(calcs[v].interest, ccy))}</small></dd></div>
-                <div><dt>没到目标价<small>拿回 {ccy}</small></dt><dd className="num">{fmtAmt(calcs[v].keep, ccy)}</dd></div>
-                <div><dt>到了目标价<small>换成 {other}</small></dt><dd className="num">{fmtAmt(calcs[v].ex, other)}</dd></div>
+                <div><dt>{t.interest}</dt><dd className="num">{fmtAmt(calcs[v].interest, ccy)}<small>{usd(toUsd(calcs[v].interest, ccy))}</small></dd></div>
+                <div><dt>{t.missStrike}<small>{t.keepBack(ccy)}</small></dt><dd className="num">{fmtAmt(calcs[v].keep, ccy)}</dd></div>
+                <div><dt>{t.hitStrike}<small>{t.convertTo(other)}</small></dt><dd className="num">{fmtAmt(calcs[v].ex, other)}</dd></div>
               </dl>
             </div>
           ))}
@@ -712,16 +703,14 @@ function Calc({ data, row, amt, onAmt }: { data: CompareResponse | null; row: Ro
           {have.map((v) => (
             <a key={v} className={`di-go-btn ${v}`} href={LINKS[v].url} target="_blank" rel="noopener noreferrer">
               <span className={`di-logo ${v}`} aria-hidden="true">{MARK[v]}</span>
-              去 {LINKS[v].name} 申购
+              {t.subscribe(LINKS[v].name)}
             </a>
           ))}
         </div>
-        <p className="di-note">交易所页面不能直接定位到这一档。打开后选：<b>{data.base}/{QUOTE}</b> · {dirName(data.dir)} · {row.date.slice(5)} 到期 · 目标价 <b className="num">{price(row.strike)}</b>。</p>
+        <p className="di-note">{t.pickBefore}<b>{data.base}/{QUOTE}</b> · {dirName(data.dir, lang)} · {t.expiresOn(row.date.slice(5))} · {t.strike} <b className="num">{price(row.strike)}</b>{t.pickAfter}</p>
         <p className="di-note">
-          {sell
-            ? `到期价格 ≥ ${price(row.strike)}，本金加利息按目标价卖成 ${QUOTE}；否则拿回 ${data.base}。`
-            : `到期价格 ≤ ${price(row.strike)}，本金加利息按目标价买成 ${data.base}；否则拿回 ${QUOTE}。`}
-          美元按现价 {price(ref)} 折算。
+          {sell ? t.ruleSell(price(row.strike), QUOTE, data.base) : t.ruleBuy(price(row.strike), data.base, QUOTE)}
+          {t.usdAt(price(ref))}
         </p>
       </>
     );
@@ -729,14 +718,14 @@ function Calc({ data, row, amt, onAmt }: { data: CompareResponse | null; row: Ro
 
   return (
     <aside className="di-calc" id="calc">
-      <h2>收益试算</h2>
-      <p className="di-calc-sub">{data && row ? `${data.base} ${dirName(data.dir)} · ${row.date.slice(5)} 到期 · 目标价 ${price(row.strike)}` : '点任意一档查看'}</p>
+      <h2>{t.calcTitle}</h2>
+      <p className="di-calc-sub">{data && row ? t.calcSub(data.base, dirName(data.dir, lang), row.date.slice(5), price(row.strike)) : t.calcIdle}</p>
       <label className="di-field">
-        投入
+        {t.amount}
         <span className="di-input">
           <input
             inputMode="decimal"
-            aria-label="投入数量"
+            aria-label={t.amountAria}
             value={amt}
             onChange={(e) => onAmt(e.target.value.replace(/[^\d.]/g, ''))}
           />

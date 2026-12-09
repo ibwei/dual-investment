@@ -55,11 +55,13 @@
 - `GET https://api.binance.com/sapi/v1/dci/product/list?optionType=PUT|CALL&exercisedCoin&investCoin`  
   头 `X-MBX-APIKEY`，query 加 `timestamp` 和 HMAC SHA256 `signature`。这台机器上该主机返回 451，签名也过不去。
 
-## Binance 403
+## Binance 403 / 451
 
-公开网页接口从开发机可以 200，但从线上 Worker（Cloudflare 出口 IP）会被风控 403。请求头已经是网页同款（`clienttype`、`lang`、`origin`、`referer`），再加头也过不了。页脚只写「对方拒绝了这次请求」，不再贴 HTML。
+`www.binance.com` 的 bapi 走 CloudFront。开发机可以 200，线上 Worker 的出口会被 CloudFront WAF 回 403。请求头已经是网页同款，再加头也过不了。页脚只写短原因，不贴 HTML。
 
-要在线上接通：在 Cloudflare → Workers → `tools` → Settings → Variables and Secrets 添加 `BINANCE_API_KEY` 和 `BINANCE_API_SECRET`（API 管理里勾只读即可）。不要把密钥发到对话或提交到仓库。有密钥后，公开接口 403 会自动改试 `GET /sapi/v1/dci/product/list`，主机按 `api.binance.com`、`api1`、`api2`、`api3` 依次试。部分机房对 `api.binance.com` 仍有地区限制，那种情况密钥也打不开。
+同一条接口在币安备用域名 `www.binance.info` 上也能 200，而且它前面是 Cloudflare，不是 CloudFront。线上先请求 `www.binance.info`，失败再试 `www.binance.com`。
+
+签名接口已经能读到 Worker 上的 `BINANCE_API_KEY` / `BINANCE_API_SECRET`。`api.binance.com`（以及 api1、api2、api3）对这个出口返回 HTTP 451，文案是 restricted location。密钥权限没问题，是币安按来源 IP 拒绝。所以签名接口打不开时，页面靠 `www.binance.info` 的公开接口。
 
 ## Bybit
 
