@@ -5,6 +5,8 @@ export type Spots = {
   bitget: number | null;
   okx: number | null;
   binance: number | null;
+  bybit: number | null;
+  gate: number | null;
   sod: number | null;
 };
 
@@ -42,13 +44,42 @@ async function binance(base: string, quote: string): Promise<number | null> {
   }
 }
 
+async function bybit(base: string, quote: string): Promise<number | null> {
+  const symbol = `${base}${quote}`;
+  for (const host of ['https://api.bybit.com', 'https://api.bytick.com']) {
+    try {
+      const body = await getJson<{ result?: { list?: { lastPrice?: string }[] } }>(
+        `${host}/v5/market/tickers?category=spot&symbol=${encodeURIComponent(symbol)}`,
+        {},
+        8_000,
+      );
+      const px = num(body.result?.list?.[0]?.lastPrice);
+      if (px != null) return px;
+    } catch {
+      // 下一个域名
+    }
+  }
+  return null;
+}
+
+async function gate(base: string, quote: string): Promise<number | null> {
+  try {
+    const body = await getJson<{ last?: string }[]>(
+      `https://api.gateio.ws/api/v4/spot/tickers?currency_pair=${encodeURIComponent(`${base}_${quote}`)}`,
+    );
+    return num(body[0]?.last);
+  } catch {
+    return null;
+  }
+}
+
 export async function fetchSpots(base: string, quote: string): Promise<Spots> {
-  const [o, b, n] = await Promise.all([okx(base, quote), bitget(base, quote), binance(base, quote)]);
-  return { okx: o.px, sod: o.sod, bitget: b, binance: n };
+  const [o, b, n, y, g] = await Promise.all([okx(base, quote), bitget(base, quote), binance(base, quote), bybit(base, quote), gate(base, quote)]);
+  return { okx: o.px, sod: o.sod, bitget: b, binance: n, bybit: y, gate: g };
 }
 
 export function refPrice(s: Spots): number | null {
-  const xs = [s.bitget, s.okx, s.binance].filter((v): v is number => v != null && v > 0);
+  const xs = [s.bitget, s.okx, s.binance, s.bybit, s.gate].filter((v): v is number => v != null && v > 0);
   if (!xs.length) return null;
   return xs.reduce((a, b) => a + b, 0) / xs.length;
 }

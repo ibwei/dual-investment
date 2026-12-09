@@ -24,10 +24,10 @@ function toSide(p: Product, days: number): Side {
 }
 
 /**
- * 把三家报价按「北京时间到期日 + 目标价」对齐。
+ * 把各家报价按「北京时间到期日 + 目标价」对齐。
  *
  * matched：至少两家有这一档。
- * matchedAll：三家都有。
+ * matchedAll：接入的每一家都有。
  * better：年化严格最高的那一家；并列则为 null。
  * spread：最高年化 − 次高年化（≥ 0）。只有一家时为 null。
  * 同一家、同一档有多条时保留年化更高的那条。
@@ -71,13 +71,14 @@ export function mergeRows(input: Record<Venue, Product[]>, ref: number | null, n
       days,
       dev: ref && ref > 0 ? b.strike / ref - 1 : null,
       matched: present.length >= 2,
-      matchedAll: present.length === 3,
+      matchedAll: present.length === VENUES.length,
       spread: second ? best.apr - second.apr : null,
       better: best && !tied ? best.v : null,
     };
-    if (b.sides.bitget) row.bitget = b.sides.bitget;
-    if (b.sides.okx) row.okx = b.sides.okx;
-    if (b.sides.binance) row.binance = b.sides.binance;
+    for (const venue of VENUES) {
+      const side = b.sides[venue];
+      if (side) row[venue] = side;
+    }
     rows.push(row);
   }
 

@@ -1,8 +1,14 @@
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
 
+function httpError(status: number, text: string): string {
+  const html = /<!doctype|<html|<head|<body/i.test(text);
+  if (html || status === 403) return `HTTP ${status} 对方拒绝了这次请求`;
+  return `HTTP ${status} ${text.replace(/\s+/g, ' ').slice(0, 120)}`;
+}
+
 async function readJson<T>(res: Response): Promise<T> {
   const text = await res.text();
-  if (!res.ok) throw new Error(`HTTP ${res.status} ${text.slice(0, 140)}`);
+  if (!res.ok) throw new Error(httpError(res.status, text));
   try {
     return JSON.parse(text) as T;
   } catch {

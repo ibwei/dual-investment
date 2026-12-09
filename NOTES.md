@@ -55,6 +55,33 @@
 - `GET https://api.binance.com/sapi/v1/dci/product/list?optionType=PUT|CALL&exercisedCoin&investCoin`  
   头 `X-MBX-APIKEY`，query 加 `timestamp` 和 HMAC SHA256 `signature`。这台机器上该主机返回 451，签名也过不去。
 
+## Binance 403
+
+公开网页接口不需要 API 密钥。请求带上网页同款头：`clienttype: web`、`lang: zh-CN`、`origin`、`referer`。从这台开发机访问是 200。线上如果仍是 403，返回的是币安风控 HTML，不是「缺 Key」。页脚不再把这段 HTML 原文打出来，只写「对方拒绝了这次请求」。签名接口 `api.binance.com` 在部分机房还会被地区限制，配了只读密钥也未必能通。
+
+## Bybit
+
+官方公开接口，不需要密钥：
+
+- `GET https://api.bybit.com/v5/earn/advance/product?category=DualAssets&coin=BTC`
+- `GET https://api.bybit.com/v5/earn/advance/product-extra-info?category=DualAssets&productId=`
+
+低买读 `buyLowPrice`，高卖读 `sellHighPrice`。`apyE8 / 1e8` 是年化小数。`api.bybit.com` 和 `api.bytick.com` 从部分网络会被 CloudFront 按国家 403，这同样不是缺密钥。现货用 `/v5/market/tickers?category=spot`。
+
+申购页：`https://www.bybit.com/zh-MY/earn/dual-asset`
+
+## Gate
+
+公开接口，不需要密钥：
+
+- `GET https://api.gateio.ws/api/v4/earn/dual/investment_plan?coin=BTC&type=put|call&quote_currency=USDT`
+
+`type=put` 是低买，`call` 是高卖。`exercise_price` 是目标价，`delivery_time` 是秒级到期时间（北京时间 16:00），`apy_display` 是年化小数（`7.97` = 797%）。分页参数对这个接口不生效，一次返回该币该方向的全部在售档。币种列表用同一接口不带 `coin`，结果在进程里缓存 10 分钟。
+
+现货：`GET https://api.gateio.ws/api/v4/spot/tickers?currency_pair=BTC_USDT`
+
+申购页：`https://www.gate.com/zh/dual-currency-investment`
+
 ## 现价
 
-`spot.ref` = 三家里成功取到的最新价的算术平均。`spot.sod` 只用 OKX 的 `sodUtc8`。某一家行情失败时，对应字段为 `null`，另外两家继续算。
+`spot.ref` = 各家里成功取到的最新价的算术平均。`spot.sod` 只用 OKX 的 `sodUtc8`。某一家行情失败时，对应字段为 `null`，其他家继续算。

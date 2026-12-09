@@ -10,8 +10,11 @@ const LINKS: Record<Venue, { name: string; url: string }> = {
   bitget: { name: 'Bitget', url: 'https://www.bitget.com/zh-CN/finance/dual-investment' },
   okx: { name: 'OKX', url: 'https://www.okx.com/zh-hans/earn/dual' },
   binance: { name: 'Binance', url: 'https://www.binance.com/zh-CN/dual-investment' },
+  bybit: { name: 'Bybit', url: 'https://www.bybit.com/zh-MY/earn/dual-asset' },
+  gate: { name: 'Gate', url: 'https://www.gate.com/zh/dual-currency-investment' },
 };
-const STORE_KEY = 'dual-apr-venues';
+const MARK: Record<Venue, string> = { bitget: 'B', okx: 'X', binance: '◆', bybit: 'Y', gate: 'G' };
+const STORE_KEY = 'dual-apr-venues-v2';
 
 const pct = (v: number | null | undefined, d = 1) =>
   v == null || !Number.isFinite(v) ? '—' : `${(v * 100).toFixed(d)}%`;
@@ -76,7 +79,7 @@ function leftLabel(ts: number, now: number) {
 const dirName = (d: Dir) => (d === 'sell' ? '高卖' : '低买');
 
 function Mark({ v }: { v: Venue }) {
-  const letter = v === 'binance' ? '◆' : v === 'okx' ? 'X' : 'B';
+  const letter = MARK[v];
   return (
     <span className={`di-ex ${v}`}>
       <span className={`di-logo ${v}`} aria-hidden="true">{letter}</span>
@@ -160,7 +163,8 @@ export function DualApp() {
     setVenues(readVenues());
     fetch(`/api/coins?quote=${QUOTE}`, { cache: 'no-store' })
       .then((r) => r.json())
-      .then((c: { hot?: string[]; all?: CoinRow[] }) => {
+      .then((raw) => {
+        const c = raw as { hot?: string[]; all?: CoinRow[] };
         if (c.hot?.length) setHot(c.hot);
         if (c.all) setAllCoins(c.all);
       })
@@ -285,7 +289,7 @@ export function DualApp() {
 
   function where(c: CoinRow) {
     const names = VENUES.filter((v) => c[v]).map((v) => LINKS[v].name);
-    if (names.length === 3) return '三家';
+    if (names.length === VENUES.length) return '全部';
     return names.join(' · ') || '—';
   }
 
@@ -293,10 +297,10 @@ export function DualApp() {
     <div className="page">
       <header className="top">
         <div className="brand">
-          <span className="brand-mark" aria-hidden="true">三</span>
+          <span className="brand-mark" aria-hidden="true">引</span>
           <div>
-            <h1>三所双币</h1>
-            <p>把 Bitget、OKX 和 Binance 的双币赢按到期日和目标价对齐，同一档谁的年化更高，一眼看清。</p>
+            <h1>双币引导</h1>
+            <p>把 Bitget、OKX、Binance、Bybit、Gate 的双币赢按到期日和目标价对齐，同一档谁的年化更高，一眼看清。</p>
           </div>
         </div>
       </header>
@@ -352,10 +356,10 @@ export function DualApp() {
           </div>
           <div className="di-seg" role="group" aria-label="平台筛选">
             <button type="button" aria-pressed={pf === 'all'} onClick={() => setPf('all')}>全部</button>
-            <button type="button" aria-pressed={pf === 'all3'} onClick={() => setPf('all3')}>三家都有</button>
+            <button type="button" aria-pressed={pf === 'all3'} onClick={() => setPf('all3')}>全部都有</button>
             {VENUES.map((v) => (
               <button key={v} type="button" className="di-pf" aria-pressed={pf === v} onClick={() => setPf(v)}>
-                <span className={`di-logo ${v}`} aria-hidden="true">{v === 'binance' ? '◆' : v === 'okx' ? 'X' : 'B'}</span>
+                <span className={`di-logo ${v}`} aria-hidden="true">{MARK[v]}</span>
                 {LINKS[v].name}
               </button>
             ))}
@@ -414,7 +418,7 @@ export function DualApp() {
                 ))}
               </fieldset>
               <p className="di-chart-hint">
-                {layout === 'three' && '三家一起看：每一档里年化高的柱排在上面。'}
+                {layout === 'three' && '同一档的柱子贴在一起，年化高的排在上面。'}
                 {layout === 'two' && '两家对看：左边是这一档年化更高的一家。'}
                 {layout === 'one' && `只看 ${LINKS[venues[0]].name}。`}
                 {' '}整列仍按目标价排列。
@@ -425,7 +429,7 @@ export function DualApp() {
             {err && !data && <p className="di-empty">读取失败：{err}。点右上角再试。</p>}
             {data && !dayRows.length && (
               <p className="di-empty">
-                {pf === 'all3' ? '三家没有同一天、同一个目标价的档位' : `目前没有符合条件的 ${data.base} ${dirName(data.dir)} 产品`}
+                {pf === 'all3' ? '这几家没有同一天、同一个目标价的档位' : `目前没有符合条件的 ${data.base} ${dirName(data.dir)} 产品`}
                 ，换个币种、方向或筛选试试。
               </p>
             )}
@@ -601,7 +605,7 @@ function Kpis({ rows, venues, data, activeDate }: { rows: Row[]; venues: Venue[]
 }
 
 function Verdict({ rows, venues, data, pf, now }: { rows: Row[]; venues: Venue[]; data: CompareResponse | null; pf: string; now: number }) {
-  if (!data) return <p className="di-verdict-line">正在读取三家的报价…</p>;
+  if (!data) return <p className="di-verdict-line">正在读取各家的报价…</p>;
   if (!rows.length) return <p className="di-verdict-line">{data.base} {dirName(data.dir)}：没有符合条件的目标价</p>;
   const expTs = Math.min(...rows.map((r) => r.expTs));
   const n = (v: number) => <b className="num">{v}</b>;
@@ -613,7 +617,7 @@ function Verdict({ rows, venues, data, pf, now }: { rows: Row[]; venues: Venue[]
       <span className="di-exp"><b>{expLabel(expTs)}</b>（北京时间）· {leftLabel(expTs, now)}</span>
       <span className="di-v2">
         {pf === 'all3'
-          ? <>三家都能买的目标价 {n(rows.length)} 个</>
+          ? <>每家都能买的目标价 {n(rows.length)} 个</>
           : <>共 {n(rows.length)} 个目标价{venues.length > 1 && <>，可对照 {n(comparable.length)} 个</>}</>}
         {comparable.length > 0 && venues.length > 1 && (
           <>：{VENUES.filter((v) => venues.includes(v)).map((v, i) => <span key={v}>{i ? '，' : ''}{LINKS[v].name} 更高 {n(wins[v])} 个</span>)}{ties ? <>，并列 {n(ties)} 个</> : null}</>
@@ -632,9 +636,9 @@ function Foot({ data }: { data: CompareResponse }) {
       ))}
       {(VENUES.map((v) => data.errors[v]).filter(Boolean) as string[]).map((e) => <span key={e}>出错：{e}　</span>)}
       <br />
-      三家都在到期日 16:00（北京时间）结算。年化是交易所给出的 APR，数据仅供参考，以交易所下单页为准。
+      各家都在到期日 16:00（北京时间）结算。年化是交易所给出的 APR，数据仅供参考，以交易所下单页为准。
       <br />
-      Bitget、OKX、Binance 的名称归各自公司所有。本工具独立比价，只跳转到各家申购页，不下单，与它们没有合作关系。
+      Bitget、OKX、Binance、Bybit、Gate 的名称归各自公司所有。本工具独立比价，只跳转到各家申购页，不下单，与它们没有合作关系。
     </p>
   );
 }
@@ -691,7 +695,7 @@ function Calc({ data, row, amt, onAmt }: { data: CompareResponse | null; row: Ro
         <div className="di-go">
           {have.map((v) => (
             <a key={v} className={`di-go-btn ${v}`} href={LINKS[v].url} target="_blank" rel="noopener noreferrer">
-              <span className={`di-logo ${v}`} aria-hidden="true">{v === 'binance' ? '◆' : v === 'okx' ? 'X' : 'B'}</span>
+              <span className={`di-logo ${v}`} aria-hidden="true">{MARK[v]}</span>
               去 {LINKS[v].name} 申购
             </a>
           ))}

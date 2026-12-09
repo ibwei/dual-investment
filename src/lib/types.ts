@@ -1,4 +1,4 @@
-export const VENUES = ['bitget', 'okx', 'binance'] as const;
+export const VENUES = ['bitget', 'okx', 'binance', 'bybit', 'gate'] as const;
 export type Venue = (typeof VENUES)[number];
 export type Dir = 'buy' | 'sell';
 
@@ -20,11 +20,13 @@ export type Row = {
   bitget?: Side;
   okx?: Side;
   binance?: Side;
+  bybit?: Side;
+  gate?: Side;
   days: number;
   dev: number | null;
   /** 至少两家有这一档 */
   matched: boolean;
-  /** 三家都有这一档 */
+  /** 接入的每一家都有这一档 */
   matchedAll: boolean;
   /** 最高年化 − 次高年化。只有一家时为 null */
   spread: number | null;
@@ -49,6 +51,8 @@ export type CompareResponse = {
     bitget: number | null;
     okx: number | null;
     binance: number | null;
+    bybit: number | null;
+    gate: number | null;
     ref: number | null;
     sod: number | null;
   };
@@ -57,6 +61,8 @@ export type CompareResponse = {
     bitget: number;
     okx: number;
     binance: number;
+    bybit: number;
+    gate: number;
     matched: number;
     matchedAll: number;
   };
@@ -73,6 +79,8 @@ export type CoinRow = {
   bitget: boolean;
   okx: boolean;
   binance: boolean;
+  bybit: boolean;
+  gate: boolean;
 };
 
 export type CoinsResponse = {

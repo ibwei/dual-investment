@@ -13,6 +13,8 @@
   --bitget: #0f9d8a;
   --okx: #111;
   --bn: #f0b90b;
+  --bybit: #f7a600;
+  --gate: #2354e6;
   --bn-green: #03a66d;
   --bn-text: #1e2329;
   --tint: rgb(255 90 31 / 0.1);
@@ -128,6 +130,8 @@ a { color: inherit; }
 .di-logo.bitget { background: var(--bitget); }
 .di-logo.okx { background: var(--okx); }
 .di-logo.binance { background: var(--bn); color: var(--bn-text); }
+.di-logo.bybit { background: var(--bybit); color: #1a1a1a; }
+.di-logo.gate { background: var(--gate); }
 .di-ex { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 500; white-space: nowrap; }
 
 .di-ladder { margin: 0; padding: 6px 0 8px; list-style: none; }
@@ -152,6 +156,8 @@ a { color: inherit; }
 .di-side.bitget .di-fill { background: var(--bitget); }
 .di-side.okx .di-fill { background: var(--okx); }
 .di-side.binance .di-fill { background: var(--bn); }
+.di-side.bybit .di-fill { background: var(--bybit); }
+.di-side.gate .di-fill { background: var(--gate); }
 .di-side.r .di-fill { opacity: 0.45; }
 .di-apr { display: inline-flex; align-items: center; justify-content: flex-end; gap: 6px; width: 128px; flex: none; color: var(--fg); font-size: 14px; font-weight: 500; white-space: nowrap; }
 .di-side.r .di-apr { justify-content: flex-start; color: var(--muted); }
@@ -165,6 +171,8 @@ a { color: inherit; }
 .di-top.bitget { background: rgb(15 157 138 / 0.14); color: #0b7a6c; }
 .di-top.binance { border-radius: 0 8px 0 6px; background: rgb(240 185 11 / 0.18); color: #8a6a00; }
 .di-top.okx { background: #f0f0f0; color: #111; }
+.di-top.bybit { background: rgb(247 166 0 / 0.2); color: #8a5b00; }
+.di-top.gate { background: rgb(35 84 230 / 0.12); color: #1d3ea8; }
 
 .di-strike {
   display: grid; justify-items: center; gap: 1px; padding: 4px 0; border: 0; background: transparent; color: var(--fg); cursor: pointer;
@@ -173,21 +181,26 @@ a { color: inherit; }
 .di-strike span { color: var(--faint); font-size: 11px; font-variant-numeric: tabular-nums; }
 
 .di-row3 {
-  display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 8px 12px; align-items: center;
-  padding: 8px 24px; cursor: pointer;
+  display: grid; grid-template-columns: 108px minmax(0, 1fr); gap: 4px 12px; align-items: center;
+  padding: 6px 24px; cursor: pointer;
 }
-.di-hbars { display: grid; gap: 4px; min-width: 0; }
+.di-hbars { display: flex; flex-direction: column; gap: 0; min-width: 0; }
 .di-hbar {
   display: grid; grid-template-columns: 92px 92px minmax(0, 1fr); align-items: center; gap: 8px;
-  min-height: 22px; text-decoration: none;
+  min-height: 0; text-decoration: none;
 }
 .di-hapr { font-size: 13px; font-weight: 500; }
 .di-hbar.is-dim .di-hapr { color: var(--muted); font-weight: 400; }
-.di-htrack { height: 8px; border-radius: 4px; background: var(--line-soft); overflow: hidden; }
-.di-hfill { display: block; height: 100%; border-radius: 4px; }
+.di-htrack { height: 14px; border-radius: 0; background: var(--line-soft); overflow: hidden; }
+.di-hfill { display: block; height: 100%; border-radius: 0; }
+.di-hbar:first-child .di-htrack { border-top-left-radius: 4px; border-top-right-radius: 4px; }
+.di-hbar:last-child .di-htrack { border-bottom-left-radius: 4px; border-bottom-right-radius: 4px; }
+.di-hbar:only-child .di-htrack { border-radius: 4px; }
 .di-hbar.bitget .di-hfill { background: var(--bitget); }
 .di-hbar.okx .di-hfill { background: var(--okx); }
 .di-hbar.binance .di-hfill { background: var(--bn); }
+.di-hbar.bybit .di-hfill { background: var(--bybit); }
+.di-hbar.gate .di-hfill { background: var(--gate); }
 .di-hbar.is-dim .di-hfill { opacity: 0.55; }
 
 .di-spot { display: flex; align-items: center; gap: 10px; padding: 8px 24px; color: var(--muted); font-size: 12px; }
@@ -240,6 +253,9 @@ a { color: inherit; }
 .di-go-btn.okx { border-radius: 999px; background: #111; color: #fff; }
 .di-go-btn.binance { border-radius: 6px; background: #fcd535; color: var(--bn-text); }
 .di-go-btn.binance .di-logo { color: var(--bn-text); }
+.di-go-btn.bybit { border-radius: 8px; background: var(--bybit); color: #1a1a1a; }
+.di-go-btn.bybit .di-logo { color: #1a1a1a; }
+.di-go-btn.gate { border-radius: 8px; background: var(--gate); color: #fff; }
 .di-note { margin: 0; color: var(--muted); font-size: 12px; line-height: 1.7; }
 .di-note b { color: var(--fg); font-weight: 500; }
 

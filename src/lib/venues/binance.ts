@@ -7,7 +7,14 @@ const LIST = 'https://www.binance.com/bapi/earn/v5/friendly/pos/dc/project/list'
 const OVERVIEW = 'https://www.binance.com/bapi/earn/v1/friendly/pos/dc/underlying/overview?isMatchUserAsset=false&uiMode=PRO_MODE';
 const SAPI = 'https://api.binance.com/sapi/v1/dci/product/list';
 
-const HEADERS = { clienttype: 'web', lang: 'en' };
+// 币安网页自己带的头。缺了这些，Cloudflare 出口 IP 经常被 WAF 回一段 403 HTML，不是缺 API 密钥。
+const HEADERS = {
+  clienttype: 'web',
+  lang: 'zh-CN',
+  origin: 'https://www.binance.com',
+  referer: 'https://www.binance.com/zh-CN/dual-investment',
+  'accept-language': 'zh-CN,zh;q=0.9,en;q=0.8',
+};
 
 type BnItem = {
   id?: string | number;
@@ -126,7 +133,7 @@ export async function fetchBinanceProducts(base: string, quote: string, dir: Dir
           keysLoaded: false,
           count: 0,
           error: clipErr(publicErr),
-          modeReason: '公开接口失败，且没有配置 Binance 密钥',
+          modeReason: '公开接口被拒绝。这不是缺密钥：网页接口不需要 Key，403 是币安风控。配了只读密钥才会再试签名接口。',
         },
       };
     }
