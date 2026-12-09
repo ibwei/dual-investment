@@ -83,15 +83,15 @@ async function fetchPublicFrom(host: string, base: string, quote: string, dir: D
 }
 
 async function fetchPublic(base: string, quote: string, dir: Dir): Promise<Product[]> {
-  let last: unknown = new Error('币安网页接口没有响应');
+  const errors: string[] = [];
   for (const host of WEB_HOSTS) {
     try {
       return await fetchPublicFrom(host, base, quote, dir);
     } catch (e) {
-      last = e;
+      errors.push(`${host.replace('https://', '')} ${clipErr(e)}`);
     }
   }
-  throw last;
+  throw new Error(errors.join('；') || '币安网页接口没有响应');
 }
 
 async function fetchSigned(base: string, quote: string, dir: Dir): Promise<Product[]> {
@@ -157,7 +157,7 @@ export async function fetchBinanceProducts(base: string, quote: string, dir: Dir
           keysLoaded: false,
           count: 0,
           error: clipErr(publicErr),
-          modeReason: '币安网页接口从这里失败了，签名接口也还没有密钥。请在 Worker「tools」加上只读 BINANCE_API_KEY 和 BINANCE_API_SECRET，不要把密钥发到对话里。',
+          modeReason: '币安从 Cloudflare 出口读不到。www.binance.com 和 www.binance.info 的公开接口都会 403；api.binance.com 的签名接口即使有密钥也会 451 地区限制。加密钥解决不了，也不要把密钥发到对话或写成明文变量。',
         },
       };
     }
