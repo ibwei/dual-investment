@@ -138,7 +138,7 @@ export function DualApp() {
     if (!auto) setErr(null);
     try {
       const r = await fetch(`/api/compare?base=${b}&quote=${QUOTE}&dir=${d}${fresh ? '&fresh=1' : ''}`, { cache: 'no-store' });
-      const body = await r.json();
+      const body = await r.json() as { error?: string };
       if (id !== req.current) return;
       if (!r.ok) throw new Error(body.error || `HTTP ${r.status}`);
       setData(body as CompareResponse);
@@ -160,7 +160,7 @@ export function DualApp() {
     setVenues(readVenues());
     fetch(`/api/coins?quote=${QUOTE}`, { cache: 'no-store' })
       .then((r) => r.json())
-      .then((c) => {
+      .then((c: { hot?: string[]; all?: CoinRow[] }) => {
         if (c.hot?.length) setHot(c.hot);
         if (c.all) setAllCoins(c.all);
       })
@@ -448,18 +448,14 @@ export function DualApp() {
                             const w = Math.max(2, (x.side.apr / maxApr) * 100);
                             const isTop = top?.key === r.key && top.v === x.v;
                             return (
-                              <a
+                              <div
                                 key={x.v}
                                 className={`di-hbar ${x.v}${idx > 0 ? ' is-dim' : ''}`}
-                                href={LINKS[x.v].url}
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                title={`在新标签页打开 ${LINKS[x.v].name} 双币赢`}
                               >
                                 <span className="di-hname"><Mark v={x.v} /></span>
                                 <span className="di-hapr num">{pct(x.side.apr)}{isTop && <em className={`di-top ${x.v}`}>最高</em>}</span>
                                 <span className="di-htrack"><span className="di-hfill" style={{ width: `${w}%` }} /></span>
-                              </a>
+                              </div>
                             );
                           })}
                         </div>
@@ -492,7 +488,6 @@ export function DualApp() {
                           maxApr={maxApr}
                           right={false}
                           isTop={!!higher && top?.key === r.key && top.v === higher.v}
-                          onPick={() => setSel(r.key)}
                         />
                         <button type="button" className="di-strike" aria-pressed={selected} onClick={() => setSel(r.key)}>
                           <b>{price(r.strike)}</b>
@@ -504,7 +499,6 @@ export function DualApp() {
                             maxApr={maxApr}
                             right
                             isTop={!!lower && top?.key === r.key && top.v === lower.v}
-                            onPick={() => setSel(r.key)}
                           />
                         )}
                       </div>
@@ -538,27 +532,19 @@ function Spot({ refPx }: { refPx: number }) {
 }
 
 function SideBar({
-  cell, maxApr, right, isTop, onPick,
+  cell, maxApr, right, isTop,
 }: {
   cell?: { v: Venue; side: Side };
   maxApr: number;
   right: boolean;
   isTop: boolean;
-  onPick: () => void;
 }) {
   if (!cell) {
     return <span className={`di-side${right ? ' r' : ''} none`}><span className="di-none">暂无</span></span>;
   }
   const w = Math.max(2, (cell.side.apr / maxApr) * 86);
   return (
-    <a
-      className={`di-side ${cell.v}${right ? ' r' : ''}${right ? '' : ' win'}`}
-      href={LINKS[cell.v].url}
-      target="_blank"
-      rel="noopener noreferrer"
-      onClick={onPick}
-      title={`在新标签页打开 ${LINKS[cell.v].name} 双币赢`}
-    >
+    <div className={`di-side ${cell.v}${right ? ' r' : ''}${right ? '' : ' win'}`}>
       <span className="di-track">
         <span className="di-rail"><span className="di-fill" style={{ width: `${w}%` }} /></span>
         <span className="di-apr num">
@@ -567,7 +553,7 @@ function SideBar({
           {isTop && <em className={`di-top ${cell.v}`}>最高</em>}
         </span>
       </span>
-    </a>
+    </div>
   );
 }
 
