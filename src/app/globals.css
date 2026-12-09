@@ -252,9 +252,10 @@ a { color: inherit; }
 .di-scenario dt small { display: block; color: var(--faint); }
 .di-scenario dd { margin: 0; text-align: right; font-size: 13px; }
 .di-scenario dd small { display: block; color: var(--faint); font-size: 11px; font-weight: 400; }
-.di-go { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 8px; }
+.di-go { display: flex; flex-wrap: wrap; gap: 8px; }
 .di-go-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 40px; padding: 0 10px;
+  display: flex; flex: 1 1 100%; align-items: center; justify-content: center; gap: 6px; box-sizing: border-box;
+  height: 40px; padding: 0 10px;
   font-size: 13px; font-weight: 500; text-decoration: none; white-space: nowrap;
 }
 .di-go-btn .di-logo { width: 16px; height: 16px; }
