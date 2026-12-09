@@ -20,6 +20,27 @@ npm run build && npm start
 
 不需要任何 API 密钥就能看到三家报价。密钥只在对应公开接口失败时，由服务端备用。
 
+## 部署到 Cloudflare
+
+页面有服务端接口（`/api/compare`、`/api/coins`），不能做成静态导出。用 [vinext](https://vinext.dev/) 跑在 Cloudflare Workers 上，原来的 `npm run dev` 仍然可用。
+
+缓存选的是不共享（`cdn-cache=none`、`data-cache=none`、`image-optimization=none`）：这个工具不用 `next/image`，报价缓存在单次 Worker 实例的内存里，大约 10 秒。
+
+```bash
+npm run build:vinext   # 本地打 Workers 包
+npm run deploy:vinext  # 部署。需要已登录的 Cloudflare 账号
+```
+
+部署前在本机登录，并且这个账号必须拥有 `berrybabs.online` 这个 zone：
+
+```bash
+npx cf auth login
+```
+
+`cloudflare.config.ts` 里已经写了自定义域名 `tools.berrybabs.online`（`custom_domain: true`）。`cf` 部署成功时会在该 zone 上创建 DNS 和证书。如果 zone 不在这个账号里，部署会在绑域名这一步失败，Worker 本身也不会算绑定完成。也可以部署成功后再到 Workers → tools → Settings → Domains & Routes → Custom Domain 里手动加 `tools.berrybabs.online`。
+
+没有 `CLOUDFLARE_API_TOKEN`，也没有已登录的 `cf` / Wrangler 会话时，没法从这里部署，也看不到 `berrybabs.online` 的 zone。
+
 ## 环境变量
 
 复制 `.env.example`。全部可选。
